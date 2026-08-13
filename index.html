@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#f7f7fb">
+<title>Agenda INSS — Organizador</title>
+<style>
+:root{--bg:#f5f6fa;--card:#fff;--text:#20222a;--muted:#737784;--line:#e7e8ee;--accent:#315efb;--danger:#d93d52;--warn:#d18a00;--ok:#168653}
+*{box-sizing:border-box} body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display",Arial,sans-serif}
+.app{max-width:720px;margin:auto;padding:calc(18px + env(safe-area-inset-top)) 16px calc(30px + env(safe-area-inset-bottom))}
+h1{font-size:30px;margin:0 0 4px}.sub{color:var(--muted);font-size:14px;margin-bottom:18px}
+.top{display:flex;justify-content:space-between;align-items:center}.iconbtn,.primary{border:0;border-radius:14px;padding:11px 14px;font-weight:700}.primary{background:var(--accent);color:white}.iconbtn{background:white;border:1px solid var(--line)}
+.tabs{display:flex;background:#e9eaf0;padding:4px;border-radius:14px;margin:14px 0}.tab{flex:1;border:0;background:transparent;padding:9px;border-radius:11px;font-weight:700;color:#666}.tab.active{background:white;color:var(--text);box-shadow:0 1px 4px #0001}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:15px;margin:10px 0;box-shadow:0 2px 10px #00000008}
+.daynav{display:flex;align-items:center;justify-content:space-between}.daynav button{border:0;background:transparent;font-size:25px;padding:4px 10px}.date{text-align:center}.date strong{display:block;font-size:18px}.date span{font-size:13px;color:var(--muted)}
+.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.stat{background:#f7f7fa;border-radius:13px;padding:10px;text-align:center}.stat b{display:block;font-size:19px}.stat small{color:var(--muted)}
+.item{display:grid;grid-template-columns:62px 1fr auto;gap:10px;align-items:start;padding:13px 0;border-bottom:1px solid var(--line)}.item:last-child{border:0}.time{font-weight:800}.name{font-weight:700}.service{font-size:13px;color:var(--muted);margin-top:3px}.badge{font-size:11px;font-weight:800;padding:5px 7px;border-radius:9px;white-space:nowrap}.fast{background:#e7f7ef;color:var(--ok)}.medium{background:#fff3d7;color:var(--warn)}.long{background:#ffe6ea;color:var(--danger)}
+.empty{text-align:center;color:var(--muted);padding:35px 10px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;background:#fff;font:inherit}label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.modal{position:fixed;inset:0;background:#0007;display:none;align-items:flex-end;z-index:5}.sheet{background:#fff;border-radius:22px 22px 0 0;width:100%;max-width:720px;margin:auto;padding:20px 18px calc(22px + env(safe-area-inset-bottom));max-height:90vh;overflow:auto}.close{float:right;border:0;background:#eee;border-radius:50%;width:34px;height:34px}
+.actions{display:flex;gap:8px;margin-top:16px}.actions>*{flex:1}.danger{background:#fff0f2;color:var(--danger);border:1px solid #ffd1d8}
+.notice{padding:12px;border-radius:13px;background:#fff5d9;color:#7d5a00;font-size:13px;margin-top:10px}
+.listrow{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.smallbtn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:7px 9px}
+@media(min-width:600px){.modal{align-items:center;padding:20px}.sheet{border-radius:22px}}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="top"><div><h1>Agenda</h1><div class="sub">Organizador pessoal de atendimentos</div></div><button class="primary" onclick="openAdd()">+ Agendar</button></div>
+  <div class="tabs"><button class="tab active" id="tAgenda" onclick="showTab('agenda')">Agenda</button><button class="tab" id="tTypes" onclick="showTab('types')">Tipos</button></div>
+
+  <section id="agenda">
+    <div class="card">
+      <div class="daynav"><button onclick="moveDay(-1)">‹</button><div class="date"><strong id="dateTitle"></strong><span id="dateSub"></span></div><button onclick="moveDay(1)">›</button></div>
+    </div>
+    <div class="summary">
+      <div class="stat"><b id="total">0</b><small>atendimentos</small></div>
+      <div class="stat"><b id="longs">0</b><small>demorados</small></div>
+      <div class="stat"><b id="hours">0h</b><small>estimadas</small></div>
+    </div>
+    <div id="alerts"></div>
+    <div class="card" id="list"></div>
+  </section>
+
+  <section id="types" style="display:none">
+    <div class="card"><h2 style="margin:0 0 5px">Tipos de atendimento</h2><div class="sub">Defina a duração que o app usa nos alertas.</div><div id="typesList"></div><button class="primary" style="width:100%;margin-top:10px" onclick="openType()">+ Novo tipo</button></div>
+    <div class="card"><b>Dados</b><p class="sub">Os agendamentos ficam salvos neste iPhone, no navegador. Evite inserir dados além do necessário.</p><button class="iconbtn" onclick="exportData()">Exportar backup</button> <button class="iconbtn" onclick="clearAll()">Apagar tudo</button></div>
+  </section>
+</div>
+
+<div class="modal" id="modal"><div class="sheet"><button class="close" onclick="closeModal()">×</button><h2 id="modalTitle">Novo agendamento</h2>
+  <form id="form" onsubmit="saveEvent(event)">
+    <label>Nome</label><input id="name" required maxlength="80">
+    <div class="grid"><div><label>Data</label><input id="date" type="date" required></div><div><label>Horário</label><input id="time" type="time" required></div></div>
+    <label>O que a pessoa quer?</label><select id="service" required></select>
+    <label>Observação</label><textarea id="note" rows="3" maxlength="300" placeholder="Ex.: conferir CNIS..."></textarea>
+    <div id="conflict" class="notice" style="display:none"></div>
+    <div class="actions"><button type="button" class="iconbtn" onclick="closeModal()">Cancelar</button><button class="primary">Salvar</button></div>
+  </form>
+</div></div>
+
+<div class="modal" id="typeModal"><div class="sheet"><button class="close" onclick="closeType()">×</button><h2>Novo tipo</h2>
+<form onsubmit="saveType(event)"><label>Nome</label><input id="typeName" required><label>Duração</label><select id="typeDur"><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60">1 hora</option><option value="90">1h30</option><option value="120">2 horas</option></select><div class="actions"><button type="button" class="iconbtn" onclick="closeType()">Cancelar</button><button class="primary">Salvar</button></div></form>
+</div></div>
+
+<script>
+const KEY='agenda_inss_v1';
+let data=JSON.parse(localStorage.getItem(KEY)||'null')||{events:[],types:[
+{name:'Aposentadoria',dur:90},{name:'Pensão por morte',dur:60},{name:'Auxílio',dur:30},{name:'BPC',dur:60},{name:'Revisão',dur:60},{name:'Outro',dur:30}
+]};
+let current=new Date(); current.setHours(0,0,0,0); let editId=null;
+const save=()=>localStorage.setItem(KEY,JSON.stringify(data));
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const fmt=d=>d.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'long'});
+function duration(service){return data.types.find(x=>x.name===service)?.dur||30}
+function fmtDur(m){return m>=60?`${Math.floor(m/60)}h${m%60?pad(m%60):''}`:`${m}min`}
+function render(){
+ const s=iso(current), ev=data.events.filter(e=>e.date===s).sort((a,b)=>a.time.localeCompare(b.time));
+ document.getElementById('dateTitle').textContent=fmt(current).replace(/^./,c=>c.toUpperCase());
+ document.getElementById('dateSub').textContent=s===iso(new Date())?'Hoje':'';
+ document.getElementById('total').textContent=ev.length;
+ document.getElementById('longs').textContent=ev.filter(e=>duration(e.service)>=90).length;
+ let mins=ev.reduce((a,e)=>a+duration(e.service),0); document.getElementById('hours').textContent=fmtDur(mins);
+ const alerts=[];
+ for(let i=0;i<ev.length-1;i++){
+   let a=toMin(ev[i].time), end=a+duration(ev[i].service), b=toMin(ev[i+1].time);
+   if(b<end) alerts.push(`⚠️ <b>Conflito:</b> ${ev[i].time} ${ev[i].service} pode avançar sobre ${ev[i+1].time}.`);
+   else if(b-end<30 && duration(ev[i].service)>=60) alerts.push(`⚠️ <b>Pouca folga:</b> só ${b-end} min entre ${ev[i].service} e ${ev[i+1].service}.`);
+ }
+ document.getElementById('alerts').innerHTML=alerts.map(x=>`<div class="notice">${x}</div>`).join('');
+ document.getElementById('list').innerHTML=ev.length?ev.map(e=>`<div class="item" onclick="editEvent('${e.id}')"><div class="time">${e.time}</div><div><div class="name">${esc(e.name)}</div><div class="service">${esc(e.service)} · ${fmtDur(duration(e.service))}${e.note?' · '+esc(e.note):''}</div></div><span class="badge ${duration(e.service)>=90?'long':duration(e.service)>=60?'medium':'fast'}">${duration(e.service)>=90?'Demorado':duration(e.service)>=60?'Médio':'Rápido'}</span></div>`).join(''):'<div class="empty">Nenhum atendimento neste dia.<br><br>Toque em <b>+ Agendar</b> para adicionar.</div>';
+}
+function toMin(t){let [h,m]=t.split(':').map(Number);return h*60+m}
+function moveDay(n){current.setDate(current.getDate()+n);render()}
+function openAdd(){
+ editId=null; document.getElementById('modalTitle').textContent='Novo agendamento'; document.getElementById('form').reset();
+ document.getElementById('date').value=iso(current); fillServices(); document.getElementById('modal').style.display='flex'; checkConflict();
+}
+function editEvent(id){let e=data.events.find(x=>x.id===id);if(!e)return;editId=id;fillServices();document.getElementById('modalTitle').textContent='Editar agendamento';name.value=e.name;date.value=e.date;time.value=e.time;service.value=e.service;note.value=e.note||'';document.getElementById('modal').style.display='flex';checkConflict()}
+function fillServices(){service.innerHTML=data.types.map(t=>`<option>${esc(t.name)}</option>`).join('')}
+function saveEvent(ev){ev.preventDefault();let obj={id:editId||Date.now().toString(),name:name.value.trim(),date:date.value,time:time.value,service:service.value,note:note.value.trim()};data.events=data.events.filter(x=>x.id!==obj.id);data.events.push(obj);save();current=new Date(obj.date+'T00:00:00');closeModal();render()}
+function closeModal(){document.getElementById('modal').style.display='none'}
+function checkConflict(){setTimeout(()=>{if(!date.value||!time.value)return;let others=data.events.filter(e=>e.date===date.value&&e.id!==editId);let start=toMin(time.value), d=duration(service.value), hits=others.filter(e=>{let s=toMin(e.time),ed=s+duration(e.service);return start<ed&&start+d>s});conflict.style.display=hits.length?'block':'none';conflict.innerHTML=hits.length?'⚠️ Este horário se sobrepõe a: '+hits.map(e=>`${e.time} — ${esc(e.service)}`).join(', '):''},0)}
+['date','time','service'].forEach(id=>document.getElementById(id).addEventListener('change',checkConflict));
+function openType(){document.getElementById('typeModal').style.display='flex'}
+function closeType(){document.getElementById('typeModal').style.display='none'}
+function saveType(ev){ev.preventDefault();data.types.push({name:typeName.value.trim(),dur:+typeDur.value});save();closeType();renderTypes();fillServices()}
+function renderTypes(){typesList.innerHTML=data.types.map((t,i)=>`<div class="listrow"><span><b>${esc(t.name)}</b><br><small>${fmtDur(t.dur)}</small></span><button class="smallbtn" onclick="delType(${i})">Excluir</button></div>`).join('')}
+function delType(i){if(data.events.some(e=>e.service===data.types[i].name)){alert('Não dá para excluir: existem agendamentos usando este tipo.');return}data.types.splice(i,1);save();renderTypes()}
+function showTab(t){agenda.style.display=t==='agenda'?'block':'none';types.style.display=t==='types'?'block':'none';tAgenda.classList.toggle('active',t==='agenda');tTypes.classList.toggle('active',t==='types');if(t==='types')renderTypes()}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function exportData(){let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='backup-agenda-inss.json';a.click();URL.revokeObjectURL(a.href)}
+function clearAll(){if(confirm('Apagar todos os agendamentos e tipos personalizados?')){localStorage.removeItem(KEY);location.reload()}}
+render();
+</script>
+</body></html>
